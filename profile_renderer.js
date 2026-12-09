@@ -347,20 +347,31 @@ function medallionSvg({ rarity, icon, slug }) {
 // Layout
 // ---------------------------------------------------------------------------
 
-// HandleWithFlair ICONS, at the `xlarge` size SIZES puts at 28px.
+// The website's config/flairs.json, drawn at the `xlarge` size HandleWithFlair
+// SIZES puts at 28px. A flair missing from here is drawn without an icon.
 const FLAIR_ICONS = {
-  insider: "insiders",
-  lifetime_insider: "lifetime-insiders",
   founder: "staff-flair",
-  staff: "staff-flair"
+  staff: "staff-flair",
+  top_oss_contributor: "flair-top-oss-contributor",
+  moderator: "flair-moderator",
+  supermentor: "flair-supermentor",
+  lifetime_insider: "lifetime-insiders",
+  insider: "insiders"
 };
 
 const FLAIR_SIZE = 28;
 
-// The founder tag is the only one the HAML draws with an icon of its own. Tags
-// arrive as plain strings, so it's recognised by the title config/locales sets.
-const TAG_ICONS = {
-  "Exercism Founder": "logo"
+// The website draws one tag, for the user's flair, with the flair's icon. Tags
+// arrive as plain strings, so each is recognised by the title set in the
+// website's config/locales/views/profiles/_header.yml.
+const TAG_FLAIRS = {
+  "Exercism Founder": "founder",
+  "Exercism Staff": "staff",
+  "Top OSS contributor": "top_oss_contributor",
+  Moderator: "moderator",
+  Supermentor: "supermentor",
+  "Lifetime Insider": "lifetime_insider",
+  Insider: "insider"
 };
 
 function header({ handle, name, avatar_data, reputation, flair, badges = [], tags = [] }) {
@@ -474,7 +485,7 @@ function header({ handle, name, avatar_data, reputation, flair, badges = [], tag
       tags.length
         ? el("div", { style: { display: "flex", flexDirection: "row", marginTop: 12 * SCALE } },
             ...tags.map((tag) => {
-              const tagIcon = TAG_ICONS[tag];
+              const tagIcon = FLAIR_ICONS[TAG_FLAIRS[tag]];
 
               // .tag.founder is .border-gradient, built the same way as the pill.
               return el("div", {
@@ -503,8 +514,8 @@ function header({ handle, name, avatar_data, reputation, flair, badges = [], tag
                 },
                   tagIcon
                     ? el("img", {
-                        // .tag .c-icon is 16px, filtered to textColor6.
-                        src: iconDataUri(tagIcon, 16 * SCALE, TEXT_DIM),
+                        // .tag .c-icon is 16px, in the icon's own colours.
+                        src: iconDataUri(tagIcon, 16 * SCALE),
                         width: 16 * SCALE,
                         height: 16 * SCALE,
                         style: { marginRight: 10 * SCALE }

@@ -243,11 +243,13 @@ test("every icon the profile draws is vendored", () => {
   const required = [
     // The hexagon behind every category glyph.
     "hex",
-    // The shield in the reputation pill and the {~} in the founder tag.
+    // The shield in the reputation pill.
     "reputation",
-    "logo",
-    // One per HandleWithFlair flair.
+    // One per flair in the website's config/flairs.json.
     "staff-flair",
+    "flair-top-oss-contributor",
+    "flair-moderator",
+    "flair-supermentor",
     "insiders",
     "lifetime-insiders",
     // One per category, in CATEGORY_ICONS order.
@@ -287,11 +289,70 @@ test("draws a hexagon for every category and for an unknown one", () => {
 
 // A profile with no flair must not try to load "undefined.svg".
 test("renders with and without a flair", async () => {
-  for (const flair of [undefined, "founder", "staff", "insider", "lifetime_insider"]) {
+  const flairs = [
+    undefined,
+    "founder",
+    "staff",
+    "top_oss_contributor",
+    "moderator",
+    "supermentor",
+    "lifetime_insider",
+    "insider"
+  ];
+
+  for (const flair of flairs) {
     const data = { ...FIXTURE, header: { ...FIXTURE.header, avatar_url: null, flair } };
     const svg = await satori(card(data), { width: 1600, fonts: fonts() });
 
     assert.ok(svg.startsWith("<svg"), `flair ${flair} failed to render`);
+  }
+});
+
+// The decoded SVG of every <img> in the layout, to find which icons it draws.
+function drawnImages(node, found = []) {
+  if (!node || typeof node !== "object") return found;
+  if (Array.isArray(node)) {
+    node.forEach((child) => drawnImages(child, found));
+    return found;
+  }
+
+  const src = node.props?.src;
+  if (node.type === "img" && src?.startsWith("data:image/svg+xml;base64,")) {
+    found.push(Buffer.from(src.split(",")[1], "base64").toString("utf8"));
+  }
+  drawnImages(node.props?.children, found);
+  return found;
+}
+
+// Each icon is found by its first path. The top OSS contributor's wrench is
+// also the maintaining glyph, so the count is taken against the same card with
+// no flair and no tags. The tag titles are the ones set in the website's
+// config/locales/views/profiles/_header.yml.
+test("draws each flair's icon beside the handle and in its tag", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const cases = {
+    founder: ["Exercism Founder", "staff-flair"],
+    staff: ["Exercism Staff", "staff-flair"],
+    top_oss_contributor: ["Top OSS contributor", "flair-top-oss-contributor"],
+    moderator: ["Moderator", "flair-moderator"],
+    supermentor: ["Supermentor", "flair-supermentor"],
+    lifetime_insider: ["Lifetime Insider", "lifetime-insiders"],
+    insider: ["Insider", "insiders"]
+  };
+  const plain = drawnImages(card({ ...FIXTURE, header: { ...FIXTURE.header, flair: undefined, tags: [] } }));
+
+  for (const [flair, [title, iconName]] of Object.entries(cases)) {
+    const source = fs.readFileSync(path.join(__dirname, "assets", "profile-icons", `${iconName}.svg`), "utf8");
+    const firstPath = source.match(/\sd="([^"]+)"/)[1];
+    const data = { ...FIXTURE, header: { ...FIXTURE.header, flair, tags: [title] } };
+    const count = (images) => images.filter((svg) => svg.includes(firstPath)).length;
+
+    assert.strictEqual(
+      count(drawnImages(card(data))) - count(plain),
+      2,
+      `${flair} should draw ${iconName} by the handle and in the tag`
+    );
   }
 });
 
@@ -303,7 +364,7 @@ test("ignores an unknown flair", async () => {
   assert.ok(svg.startsWith("<svg"));
 });
 
-// Only the founder tag has an icon; the rest must not go looking for one.
+// A tag with a title the renderer doesn't know is drawn without an icon.
 test("draws a tag without an icon", async () => {
   const data = {
     ...FIXTURE,
