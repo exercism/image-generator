@@ -243,13 +243,15 @@ test("every icon the profile draws is vendored", () => {
   const required = [
     // The hexagon behind every category glyph.
     "hex",
-    // The shield in the reputation pill and the {~} in the founder tag.
+    // The shield in the reputation pill.
     "reputation",
-    "logo",
-    // One per HandleWithFlair flair.
-    "staff-flair",
-    "insiders",
-    "lifetime-insiders",
+    // One per flair in the website's config/flairs.json.
+    "flair-staff",
+    "flair-top-oss-contributor",
+    "flair-moderator",
+    "flair-supermentor",
+    "flair-lifetime-insider",
+    "flair-insider",
     // One per category, in CATEGORY_ICONS order.
     "community-solutions",
     "mentoring",
@@ -287,7 +289,18 @@ test("draws a hexagon for every category and for an unknown one", () => {
 
 // A profile with no flair must not try to load "undefined.svg".
 test("renders with and without a flair", async () => {
-  for (const flair of [undefined, "founder", "staff", "insider", "lifetime_insider"]) {
+  const flairs = [
+    undefined,
+    "founder",
+    "staff",
+    "top_oss_contributor",
+    "moderator",
+    "supermentor",
+    "lifetime_insider",
+    "insider"
+  ];
+
+  for (const flair of flairs) {
     const data = { ...FIXTURE, header: { ...FIXTURE.header, avatar_url: null, flair } };
     const svg = await satori(card(data), { width: 1600, fonts: fonts() });
 
@@ -295,22 +308,80 @@ test("renders with and without a flair", async () => {
   }
 });
 
-// The website can add a flair at any time; an unknown one drops its icon.
-test("ignores an unknown flair", async () => {
-  const data = { ...FIXTURE, header: { ...FIXTURE.header, avatar_url: null, flair: "wizard" } };
-  const svg = await satori(card(data), { width: 1600, fonts: fonts() });
+// The decoded SVG of every <img> in the layout, to find which icons it draws.
+function drawnImages(node, found = []) {
+  if (!node || typeof node !== "object") return found;
+  if (Array.isArray(node)) {
+    node.forEach((child) => drawnImages(child, found));
+    return found;
+  }
 
-  assert.ok(svg.startsWith("<svg"));
+  const src = node.props?.src;
+  if (node.type === "img" && src?.startsWith("data:image/svg+xml;base64,")) {
+    found.push(Buffer.from(src.split(",")[1], "base64").toString("utf8"));
+  }
+  drawnImages(node.props?.children, found);
+  return found;
+}
+
+// The avatar is the header's first child: the image, then the flair's circle.
+const avatarOf = (data) => card(data).props.children[0].props.children[0];
+
+// Each flair icon carries a <desc> naming what it shows, which survives into the
+// drawn SVG.
+test("draws each flair's icon in a circle on the avatar", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const cases = {
+    founder: "flair-staff",
+    staff: "flair-staff",
+    top_oss_contributor: "flair-top-oss-contributor",
+    moderator: "flair-moderator",
+    supermentor: "flair-supermentor",
+    lifetime_insider: "flair-lifetime-insider",
+    insider: "flair-insider"
+  };
+
+  for (const [flair, iconName] of Object.entries(cases)) {
+    const source = fs.readFileSync(path.join(__dirname, "assets", "profile-icons", `${iconName}.svg`), "utf8");
+    const desc = source.match(/<desc>[^<]+<\/desc>/)[0];
+    const [, circle] = avatarOf({ ...FIXTURE, header: { ...FIXTURE.header, flair } }).props.children;
+
+    assert.ok(circle, `${flair} drew no circle on the avatar`);
+    assert.strictEqual(circle.props.style.position, "absolute");
+    assert.strictEqual(circle.props.style.backgroundColor, "#fff");
+
+    const images = drawnImages(circle);
+    assert.strictEqual(images.length, 1);
+    assert.ok(images[0].includes(desc), `${flair} should draw ${iconName} in the circle`);
+  }
 });
 
-// Only the founder tag has an icon; the rest must not go looking for one.
-test("draws a tag without an icon", async () => {
-  const data = {
-    ...FIXTURE,
-    header: { ...FIXTURE.header, avatar_url: null, tags: ["Maintainer"] }
-  };
+// .c-avatar-flair: 36% of the avatar, padded by 5% of it.
+test("sizes the flair circle the way the website does", () => {
+  const avatar = avatarOf(FIXTURE);
+  const [, circle] = avatar.props.children;
+  const size = avatar.props.style.width;
+
+  assert.strictEqual(circle.props.style.width, size * 0.36);
+  assert.strictEqual(circle.props.style.padding, size * 0.05);
+  assert.ok(Math.abs(circle.props.children.props.width - size * 0.26) < 0.001);
+});
+
+test("draws no flair circle without a flair", () => {
+  const [, circle] = avatarOf({ ...FIXTURE, header: { ...FIXTURE.header, flair: undefined } }).props.children;
+
+  assert.strictEqual(circle, null);
+});
+
+// The website can add a flair at any time; an unknown one is drawn without a
+// circle.
+test("ignores an unknown flair", async () => {
+  const data = { ...FIXTURE, header: { ...FIXTURE.header, avatar_url: null, flair: "wizard" } };
+  const [, circle] = avatarOf(data).props.children;
   const svg = await satori(card(data), { width: 1600, fonts: fonts() });
 
+  assert.strictEqual(circle, null);
   assert.ok(svg.startsWith("<svg"));
 });
 

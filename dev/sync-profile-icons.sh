@@ -11,17 +11,19 @@
 #
 # What's here and where it comes from:
 #
-#   reputation          ViewComponents::Reputation - the shield in the rep pill
-#   staff-flair         HandleWithFlair ICONS[:founder] and [:staff]
-#   insiders            HandleWithFlair ICONS[:insider]
-#   lifetime-insiders   HandleWithFlair ICONS[:lifetime_insider]
-#   logo                graphical_icon :logo - the {~} in the founder tag
-#   community-solutions \
-#   mentoring            |
-#   authoring            | CATEGORY_ICONS in ContributionsSummary.tsx, one per
-#   building             | category, drawn inside the hexagon
-#   maintaining          |
-#   more-horizontal     /
+#   reputation                  ViewComponents::Reputation - the shield in the rep pill
+#   flair-staff                 \
+#   flair-top-oss-contributor    |
+#   flair-moderator              | config/flairs.json, one per flair, drawn in the
+#   flair-supermentor            | white circle on the avatar's edge
+#   flair-lifetime-insider       |
+#   flair-insider               /
+#   community-solutions         \
+#   mentoring                    |
+#   authoring                    | CATEGORY_ICONS in ContributionsSummary.tsx, one
+#   building                     | per category, drawn inside the hexagon
+#   maintaining                  |
+#   more-horizontal             /
 #
 # The hexagon those sit in isn't an icon file but --backgroundImageHex, a base64
 # data URI in app/css/ui-kit/colors.css, so it's extracted below.
@@ -51,10 +53,12 @@ const iconDir = path.join(website, "app/images/icons");
 
 const icons = [
   "reputation",
-  "staff-flair",
-  "insiders",
-  "lifetime-insiders",
-  "logo",
+  "flair-staff",
+  "flair-top-oss-contributor",
+  "flair-moderator",
+  "flair-supermentor",
+  "flair-lifetime-insider",
+  "flair-insider",
   "community-solutions",
   "mentoring",
   "authoring",

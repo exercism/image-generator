@@ -11,8 +11,7 @@
       { "icon": "begetter", "rarity": "legendary" },
       { "icon": "supermentor", "rarity": "legendary" },
       { "icon": "v3-pioneer", "rarity": "legendary" }
-    ],
-    "tags": ["Exercism Founder"]
+    ]
   },
   "categories": [
     { "id": "publishing", "metric": "81 solutions published", "reputation": 93 },

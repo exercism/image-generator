@@ -20,11 +20,10 @@ const TEXT_MUTED = "#f0f3f9";
 const TEXT_DIM = "#a9a6bd";
 const TEXT_NAME = "#cbc9d9";
 
-// The .border-gradient the reputation pill and the founder tag share.
+// The .border-gradient around the reputation pill.
 const GRADIENT_FROM = "#2200ff";
 const GRADIENT_TO = "#9e00ff";
 const PILL_BACKGROUND = "#130b43";
-const TAG_BACKGROUND = "#191525";
 // --chartBorderColor under theme-dark. The light-theme value disappears
 // against the dark card.
 const CHART_BORDER = "#6a6781";
@@ -347,43 +346,82 @@ function medallionSvg({ rarity, icon, slug }) {
 // Layout
 // ---------------------------------------------------------------------------
 
-// HandleWithFlair ICONS, at the `xlarge` size SIZES puts at 28px.
+// The website's config/flairs.json. A flair missing from here is drawn without
+// a circle.
 const FLAIR_ICONS = {
-  insider: "insiders",
-  lifetime_insider: "lifetime-insiders",
-  founder: "staff-flair",
-  staff: "staff-flair"
+  founder: "flair-staff",
+  staff: "flair-staff",
+  top_oss_contributor: "flair-top-oss-contributor",
+  moderator: "flair-moderator",
+  supermentor: "flair-supermentor",
+  lifetime_insider: "flair-lifetime-insider",
+  insider: "flair-insider"
 };
 
-const FLAIR_SIZE = 28;
+// .c-avatar-flair in bg-img.css sizes the circle at 36% of the avatar and pads
+// it by 5% of the avatar's width, so on the 80px avatar the icon is 20.8px.
+const FLAIR_CIRCLE = AVATAR_SIZE * 0.36;
+const FLAIR_PADDING = AVATAR_SIZE * 0.05;
 
-// The founder tag is the only one the HAML draws with an icon of its own. Tags
-// arrive as plain strings, so it's recognised by the title config/locales sets.
-const TAG_ICONS = {
-  "Exercism Founder": "logo"
-};
-
-function header({ handle, name, avatar_data, reputation, flair, badges = [], tags = [] }) {
+function header({ handle, name, avatar_data, reputation, flair, badges = [] }) {
   // avatar_data only - see satori_renderer.js. With no URL to fall back to, a
   // render cannot reach the internet at all, which is what allows the NAT
   // gateway to go. Falls through to the placeholder circle below when null.
-  const avatar = avatar_data
+  const avatarImage = avatar_data
     ? el("img", {
         src: avatar_data,
         width: AVATAR_SIZE,
         height: AVATAR_SIZE,
-        style: { borderRadius: AVATAR_SIZE, marginRight: 32 * SCALE }
+        style: { borderRadius: AVATAR_SIZE }
       })
     : el("div", {
         style: {
           display: "flex",
           width: AVATAR_SIZE,
           height: AVATAR_SIZE,
-          marginRight: 32 * SCALE,
           borderRadius: AVATAR_SIZE,
           backgroundColor: BORDER
         }
       });
+
+  // Not recoloured: the flair icons are drawn for this white circle, in every
+  // theme.
+  const flairCircle = FLAIR_ICONS[flair]
+    ? el("div", {
+        style: {
+          display: "flex",
+          position: "absolute",
+          right: 0,
+          bottom: 0,
+          width: FLAIR_CIRCLE,
+          height: FLAIR_CIRCLE,
+          padding: FLAIR_PADDING,
+          borderRadius: FLAIR_CIRCLE,
+          backgroundColor: "#fff",
+          boxShadow: `0 ${1 * SCALE}px ${3 * SCALE}px rgba(0, 0, 0, 0.25)`
+        }
+      },
+        el("img", {
+          src: iconDataUri(FLAIR_ICONS[flair], FLAIR_CIRCLE - FLAIR_PADDING * 2),
+          width: FLAIR_CIRCLE - FLAIR_PADDING * 2,
+          height: FLAIR_CIRCLE - FLAIR_PADDING * 2
+        })
+      )
+    : null;
+
+  const avatar = el("div", {
+    style: {
+      display: "flex",
+      position: "relative",
+      flexShrink: 0,
+      width: AVATAR_SIZE,
+      height: AVATAR_SIZE,
+      marginRight: 32 * SCALE
+    }
+  },
+    avatarImage,
+    flairCircle
+  );
 
   // .c-primary-reputation. satori has no background-clip, so the gradient
   // border is a gradient-filled wrapper with the pill's background inset in it.
@@ -421,16 +459,6 @@ function header({ handle, name, avatar_data, reputation, flair, badges = [], tag
     )
   );
 
-  const flairIcon = FLAIR_ICONS[flair]
-    ? el("img", {
-        // Not recoloured: every flair icon carries its own colours.
-        src: iconDataUri(FLAIR_ICONS[flair], FLAIR_SIZE * SCALE),
-        width: FLAIR_SIZE * SCALE,
-        height: FLAIR_SIZE * SCALE,
-        style: { marginLeft: Math.ceil(FLAIR_SIZE / 4) * SCALE }
-      })
-    : null;
-
   return el("div", {
     style: {
       display: "flex",
@@ -444,79 +472,27 @@ function header({ handle, name, avatar_data, reputation, flair, badges = [], tag
     avatar,
     el("div", { style: { display: "flex", flexDirection: "column" } },
       el("div", { style: { display: "flex", flexDirection: "row", alignItems: "center", marginBottom: 4 * SCALE } },
-        el("div", {
-          style: { display: "flex", flexDirection: "row", alignItems: "center", marginRight: 20 * SCALE }
-        },
-          el("div", { style: { color: TEXT_STRONG, fontSize: 34 * SCALE, fontWeight: 600 } }, handle),
-          flairIcon
-        ),
+        el("div", { style: { color: TEXT_STRONG, fontSize: 34 * SCALE, fontWeight: 600, marginRight: 20 * SCALE } }, handle),
         reputationPill
       ),
       name
         ? el("div", { style: { display: "flex", color: TEXT_NAME, fontSize: 24 * SCALE, marginTop: 4 * SCALE } }, name)
         : null
     ),
-    // Pushes the badges and tags to the right, the way .ml-auto does.
+    // Pushes the badges to the right, the way .ml-auto does.
     el("div", { style: { display: "flex", flexGrow: 1 } }),
-    el("div", { style: { display: "flex", flexDirection: "column", alignItems: "flex-end" } },
-      badges.length
-        ? el("div", { style: { display: "flex", flexDirection: "row" } },
-            ...badges.slice(0, 5).map((badge) =>
-              el("img", {
-                src: svgDataUri(medallionSvg(badge)),
-                width: BADGE_SIZE,
-                height: BADGE_SIZE,
-                style: { marginLeft: BADGE_GAP }
-              })
-            )
-          )
-        : null,
-      tags.length
-        ? el("div", { style: { display: "flex", flexDirection: "row", marginTop: 12 * SCALE } },
-            ...tags.map((tag) => {
-              const tagIcon = TAG_ICONS[tag];
-
-              // .tag.founder is .border-gradient, built the same way as the pill.
-              return el("div", {
-                style: {
-                  display: "flex",
-                  marginLeft: 8 * SCALE,
-                  padding: 1 * SCALE,
-                  borderRadius: 100,
-                  backgroundImage: `linear-gradient(${GRADIENT_FROM}, ${GRADIENT_TO})`
-                }
-              },
-                el("div", {
-                  style: {
-                    display: "flex",
-                    alignItems: "center",
-                    paddingLeft: 16 * SCALE,
-                    paddingRight: 16 * SCALE,
-                    paddingTop: 6 * SCALE,
-                    paddingBottom: 6 * SCALE,
-                    borderRadius: 100,
-                    backgroundColor: TAG_BACKGROUND,
-                    color: TEXT_STRONG,
-                    fontSize: 14 * SCALE,
-                    fontWeight: 600
-                  }
-                },
-                  tagIcon
-                    ? el("img", {
-                        // .tag .c-icon is 16px, filtered to textColor6.
-                        src: iconDataUri(tagIcon, 16 * SCALE, TEXT_DIM),
-                        width: 16 * SCALE,
-                        height: 16 * SCALE,
-                        style: { marginRight: 10 * SCALE }
-                      })
-                    : null,
-                  tag
-                )
-              );
+    badges.length
+      ? el("div", { style: { display: "flex", flexDirection: "row" } },
+          ...badges.slice(0, 5).map((badge) =>
+            el("img", {
+              src: svgDataUri(medallionSvg(badge)),
+              width: BADGE_SIZE,
+              height: BADGE_SIZE,
+              style: { marginLeft: BADGE_GAP }
             })
           )
-        : null
-    )
+        )
+      : null
   );
 }
 
