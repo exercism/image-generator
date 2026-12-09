@@ -32,8 +32,8 @@ text in a box:
 - The **radar chart** is Chart.js on a `<canvas>`. satori has neither, so it's
   redrawn as inline SVG from the same six numbers — `padReputation()` and the
   12-o'clock start are carried over from `use-chart.ts` so the polygon matches.
-- **Header and category icons** — the reputation shield, the flair icon beside
-  the handle and in the flair's tag, and the six hexagonal category icons —
+- **Header and category icons** — the reputation shield, the flair icon in the
+  white circle on the avatar's edge, and the six hexagonal category icons —
   are the website's own SVGs, vendored under `assets/profile-icons` by
   `dev/sync-profile-icons.sh ../website`. The hexagon behind each category
   glyph isn't an icon file upstream but `--backgroundImageHex`, a data URI in

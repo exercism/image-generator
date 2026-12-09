@@ -12,12 +12,12 @@
 # What's here and where it comes from:
 #
 #   reputation                  ViewComponents::Reputation - the shield in the rep pill
-#   staff-flair                 \
+#   flair-staff                 \
 #   flair-top-oss-contributor    |
-#   flair-moderator              | config/flairs.json, one per flair, drawn beside
-#   flair-supermentor            | the handle and in the flair's tag
-#   insiders                     |
-#   lifetime-insiders           /
+#   flair-moderator              | config/flairs.json, one per flair, drawn in the
+#   flair-supermentor            | white circle on the avatar's edge
+#   flair-lifetime-insider       |
+#   flair-insider               /
 #   community-solutions         \
 #   mentoring                    |
 #   authoring                    | CATEGORY_ICONS in ContributionsSummary.tsx, one
@@ -53,12 +53,12 @@ const iconDir = path.join(website, "app/images/icons");
 
 const icons = [
   "reputation",
-  "staff-flair",
+  "flair-staff",
   "flair-top-oss-contributor",
   "flair-moderator",
   "flair-supermentor",
-  "insiders",
-  "lifetime-insiders",
+  "flair-lifetime-insider",
+  "flair-insider",
   "community-solutions",
   "mentoring",
   "authoring",
