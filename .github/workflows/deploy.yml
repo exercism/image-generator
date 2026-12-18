@@ -26,6 +26,8 @@ jobs:
   deploy-lambda:
     uses: exercism/github-actions/.github/workflows/deploy-lambda.yml@main
     needs: build-and-push-image
+    permissions:
+      id-token: write
     with:
       function_name: image_generator
     secrets:
