@@ -10,7 +10,7 @@ permissions: {}
 
 jobs:
   build-and-push-image:
-    uses: exercism/github-actions/.github/workflows/docker-build-push-image.yml@ecr-oidc-role
+    uses: exercism/github-actions/.github/workflows/docker-build-push-image.yml@main
     permissions:
       contents: write
       id-token: write
